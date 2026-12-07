@@ -28,8 +28,12 @@ test('30 juz, 604 pages, known boundaries', () => {
   assert.deepEqual(meta.pages[1], { p: 2, s: 2, a: 1 });
 });
 
+// 20:1 (طه) is written without marks in the KFGQPC mushaf itself.
+const UNMARKED = new Set(['20:1']);
+
 test('every verse carries harakat', () => {
   for (const s of meta.surahs)
     for (const [a, t] of surah(s.n))
-      assert.match(t, /[ً-ْ]/, `${s.n}:${a}`);
+      if (!UNMARKED.has(`${s.n}:${a}`))
+        assert.match(t, /[\u064B-\u0655\u06E1]/, `${s.n}:${a}`);
 });
