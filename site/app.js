@@ -2,6 +2,7 @@ import { SPEEDS, DEFAULT_SPEED, changeSpeed, actionForKey, nextPosition, prevPos
   loadPosition, savePosition, findPage, findJuz } from './lib/core.mjs';
 
 const $ = (s) => document.querySelector(s);
+const HINT = 'Tık: başlat / durdur · ←→ hız · ↑↓ ayet';
 const BASE_PX_PER_SEC = 10;   // 1x: about one line every 9 s for a beginner
 const LINE = 0.30;            // reading line, fraction of viewport height
 const BASMALA = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"; // 1:1 without its verse number
@@ -63,12 +64,16 @@ function buildMenus() {
   }
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => nav(b.dataset.go); });
   $('#resume').onclick = () => openReaderAt(loadPosition(localStorage, counts));
-  $('#page-go').onclick = () => {
-    const pos = findPage(meta, Number.parseInt($('#page-input').value, 10));
-    $('#page-error').hidden = !!pos;
-    if (pos) openReaderAt(pos);
-  };
+  $('#page-go').onclick = () => openReaderAt(findPage(meta, pageNo));
 }
+
+// Page picker driven by arrows only: ↑↓ ±1, →← ±10, Enter opens.
+let pageNo = 1;
+function setPage(n) {
+  pageNo = Math.min(604, Math.max(1, n));
+  $('#page-go').textContent = `Sayfa ${pageNo} — aç`;
+}
+const PAGE_STEP = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 10, ArrowLeft: -10 };
 
 function updateResumeLabel() {
   if (!meta) return;
@@ -79,7 +84,8 @@ function updateResumeLabel() {
 /* ---------- reader ---------- */
 const R = {
   start: null, loaded: [], els: [], offset: 0, playing: false,
-  speed: DEFAULT_SPEED, cur: null, raf: 0, lastT: 0, lastSave: 0, loading: false, gen: 0,
+  speed: DEFAULT_SPEED, cur: null, raf: 0, lastT: 0, lastSave: 0, loading: -1, retryAt: 0,
+  gen: 0, failed: false,
 };
 const track = () => $('#track');
 const lineY = () => $('#viewport').clientHeight * LINE;
@@ -116,18 +122,26 @@ async function appendSurah(n) {
 }
 
 async function resetAt(pos) {
-  R.gen++;
+  const gen = ++R.gen;
+  R.start = pos; // curPos() falls back to the target while loading
+  R.failed = false;
   track().replaceChildren();
   R.loaded = [];
   R.els = [];
   R.cur = null;
   try {
-    await appendSurah(pos.s);
+    if (!(await appendSurah(pos.s))) return; // superseded by a newer reset
   } catch {
-    toast('Yüklenemedi — internet bağlantısını kontrol edin');
+    if (gen !== R.gen) return;
+    R.failed = true;
+    R.playing = false;
+    $('#hint').textContent = 'Yüklenemedi — tekrar denemek için tık';
+    $('#hint').hidden = false;
     return;
   }
+  $('#hint').textContent = HINT;
   scrollToAyah(pos);
+  warmCache();
 }
 
 function elFor({ s, a }) {
@@ -179,35 +193,35 @@ function curPos() {
   return R.cur ? { s: +R.cur.dataset.s, a: +R.cur.dataset.a } : R.start;
 }
 
-async function ensureAhead() {
-  if (R.loading || !R.loaded.length) return;
+async function ensureAhead(t) {
+  if (R.loading === R.gen || t < R.retryAt || !R.loaded.length) return;
   const lastS = R.loaded[R.loaded.length - 1];
   if (lastS >= 114) return;
   if (R.offset + $('#viewport').clientHeight * 3 < track().scrollHeight) return;
-  R.loading = true;
-  try { await appendSurah(lastS + 1); } catch { /* retried on next frame */ }
-  R.loading = false;
+  const gen = (R.loading = R.gen);
+  try { await appendSurah(lastS + 1); } catch { R.retryAt = performance.now() + 5000; }
+  if (R.loading === gen) R.loading = -1;
 }
+
+const atEnd = () => R.loaded[R.loaded.length - 1] === 114 && R.offset >= maxOffset();
 
 function frame(t) {
   const dt = Math.min((t - R.lastT) / 1000, 0.1);
   R.lastT = t;
   if (R.playing && R.els.length) {
-    R.offset += BASE_PX_PER_SEC * SPEEDS[R.speed] * dt;
-    const lastS = R.loaded[R.loaded.length - 1];
-    if (lastS === 114 && R.offset >= maxOffset()) {
-      R.offset = maxOffset();
-      R.playing = false;
-    }
+    // Never scroll past loaded text: waits at the end until the next surah arrives.
+    R.offset = Math.min(R.offset + BASE_PX_PER_SEC * SPEEDS[R.speed] * dt, maxOffset());
+    if (atEnd()) R.playing = false;
   }
   render();
-  ensureAhead();
+  ensureAhead(t);
   if (t - R.lastSave > 3000) { R.lastSave = t; savePosition(localStorage, curPos()); }
   R.raf = requestAnimationFrame(frame);
 }
 
 function enterReader() {
   R.playing = false;
+  $('#hint').textContent = HINT;
   $('#hint').hidden = false;
   const pos = R.start ?? loadPosition(localStorage, counts);
   R.start = pos;
@@ -235,6 +249,8 @@ function toast(text) {
 function readerAction(action) {
   switch (action) {
     case 'toggle':
+      if (R.failed) { resetAt(R.start); return; }
+      if (atEnd()) { toast('Hatim tamam — Sadakallahül azim'); return; }
       R.playing = !R.playing;
       $('#hint').hidden = true;
       toast(R.playing ? '▶ Başladı' : '❚❚ Durdu');
@@ -254,13 +270,26 @@ function readerAction(action) {
   render();
 }
 
+// Ask the service worker to cache all surahs, once a surah is already on screen.
+let warmed = false;
+function warmCache() {
+  if (warmed) return;
+  warmed = true;
+  navigator.serviceWorker?.ready.then((r) => r.active?.postMessage('warm')).catch(() => {});
+}
+
 document.addEventListener('keydown', (e) => {
+  if (current === 'page' && e.key in PAGE_STEP) {
+    e.preventDefault();
+    setPage(pageNo + PAGE_STEP[e.key]);
+    return;
+  }
   if (current === 'reader') {
     const action = actionForKey(e.key);
     if (action) { e.preventDefault(); readerAction(action); return; }
   }
   // Desktop / simulator convenience; the glasses use their own Back button.
-  if ((e.key === 'Escape' || e.key === 'Backspace') && current !== 'home' && e.target.tagName !== 'INPUT') {
+  if ((e.key === 'Escape' || e.key === 'Backspace') && current !== 'home') {
     e.preventDefault();
     history.back();
   }
