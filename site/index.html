@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="mrbd-web-app-capable" content="yes">
+  <meta name="description" content="Harekeli Kur'an-ı Kerim'i teleprompter gibi kaydırarak okuyun.">
+  <title>Kur'an Teleprompter</title>
+  <link rel="preload" href="fonts/UthmanicHafs1Ver18.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <section id="home" class="screen menu">
+    <h1>Kur'an-ı Kerim</h1>
+    <button id="resume">Devam et</button>
+    <button data-go="surahs">Sure seç</button>
+    <button data-go="juzs">Cüz seç</button>
+    <button data-go="page">Sayfa seç</button>
+    <p class="credit">Metin ve hat: KFGQPC Hafs · Quran.com</p>
+  </section>
+
+  <section id="surahs" class="screen menu" hidden><h2>Sure seç</h2><div class="list"></div></section>
+  <section id="juzs" class="screen menu" hidden><h2>Cüz seç</h2><div class="list grid"></div></section>
+
+  <section id="page" class="screen menu" hidden>
+    <h2>Sayfa seç (1–604)</h2>
+    <input id="page-input" type="number" min="1" max="604" inputmode="numeric" placeholder="Sayfa no">
+    <button id="page-go">Git</button>
+    <p id="page-error" class="error" hidden>1 ile 604 arasında bir sayı girin.</p>
+  </section>
+
+  <section id="reader" class="screen" hidden>
+    <div id="status"><span id="where"></span><span id="speed"></span></div>
+    <div id="viewport"><div id="track"></div></div>
+    <div id="hint">Tık: başlat / durdur · ←→ hız · ↑↓ ayet</div>
+    <div id="toast" hidden></div>
+  </section>
+</body>
+</html>

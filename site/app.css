@@ -1,0 +1,60 @@
+@font-face {
+  font-family: 'Hafs';
+  src: url('fonts/UthmanicHafs1Ver18.woff2') format('woff2');
+  font-display: block;
+}
+
+/* Black is transparent on the additive display. */
+:root { color-scheme: dark; --fg: #f4efe2; --dim: #9a9484; --accent: #e8c66a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--fg); }
+body { font: 22px/1.4 system-ui, sans-serif; overflow: hidden; }
+[hidden] { display: none !important; }
+
+.screen { position: absolute; inset: 0; }
+.menu { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+h1, h2 { margin: 0 0 8px; font-weight: 600; }
+button, input {
+  font: inherit; color: var(--fg); background: #1c1a16;
+  border: 2px solid #3a362c; border-radius: 14px; padding: 12px 16px; text-align: start;
+}
+button:focus, input:focus { outline: none; border-color: var(--accent); background: #2c281d; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.list.grid { display: grid; grid-template-columns: repeat(5, 1fr); }
+.list.grid button { text-align: center; }
+.list button .ar { font-family: 'Hafs'; float: inline-end; }
+.credit { color: var(--dim); font-size: 16px; margin-top: auto; }
+.error { color: #ff9b8a; }
+
+#status {
+  position: absolute; inset: 0 0 auto; z-index: 2; display: flex; justify-content: space-between;
+  padding: 8px 16px; font-size: 18px; color: var(--dim); background: #000;
+}
+#viewport { position: absolute; inset: 40px 0 0; overflow: hidden; }
+#track { position: relative; will-change: transform; padding: 0 22px 60vh; }
+
+.surah-head { text-align: center; color: var(--accent); margin: 28px 0 8px; }
+.surah-head .ar { font-family: 'Hafs'; font-size: clamp(30px, 7vw, 48px); }
+.surah-head .lat { font-size: 16px; color: var(--dim); }
+
+/* Large, airy Arabic for a beginner reader. */
+.ayah, .basmala {
+  font-family: 'Hafs'; direction: rtl; text-align: right;
+  font-size: clamp(30px, 7.5vw, 56px); line-height: 2.1; margin: 0 0 10px; word-spacing: 0.12em;
+}
+.basmala { text-align: center; }
+.ayah.current { color: #fff; text-shadow: 0 0 1px #fff; }
+.ayah:not(.current) { color: #cfc8b6; }
+
+/* Reading line marker. */
+#reader::after {
+  content: ''; position: absolute; right: 0; width: 6px; height: 56px; top: calc(40px + 30%);
+  background: var(--accent); border-radius: 3px 0 0 3px; opacity: .7;
+}
+
+#hint, #toast {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 3;
+  background: #1c1a16; border: 1px solid #3a362c; border-radius: 12px; padding: 6px 14px;
+  font-size: 16px; color: var(--fg); white-space: nowrap;
+}
+#toast { bottom: auto; top: 48px; font-size: 20px; }
