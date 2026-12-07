@@ -21,7 +21,10 @@ Menüden sure, cüz (1–30) veya sayfa (1–604, Medine mushafı) seçilir. Kal
 2. Meta AI uygulamasında *App version*'a 5 kez dokunup Developer Mode'u aç.
    (9 Aralık 2026'dan itibaren Meta geliştirici hesabının doğrulanmış olması gerekiyor.)
 3. Devices → Display Glasses settings → App connections → Web apps → **Add a web app**,
-   ad: `Kuran`, URL: yayınlanan HTTPS adresi.
+   ad: `Kuran`, URL: **https://ysmndmrdlc.github.io/quran-teleprompter/**
+
+Tek dokunuşla ekleme bağlantısı (QR'a çevrilip telefonla okutulabilir):
+`fb-viewapp://web_app_deep_link?appName=Kuran&appUrl=https%3A%2F%2Fysmndmrdlc.github.io%2Fquran-teleprompter%2F`
 
 ## Geliştirme
 ```bash
